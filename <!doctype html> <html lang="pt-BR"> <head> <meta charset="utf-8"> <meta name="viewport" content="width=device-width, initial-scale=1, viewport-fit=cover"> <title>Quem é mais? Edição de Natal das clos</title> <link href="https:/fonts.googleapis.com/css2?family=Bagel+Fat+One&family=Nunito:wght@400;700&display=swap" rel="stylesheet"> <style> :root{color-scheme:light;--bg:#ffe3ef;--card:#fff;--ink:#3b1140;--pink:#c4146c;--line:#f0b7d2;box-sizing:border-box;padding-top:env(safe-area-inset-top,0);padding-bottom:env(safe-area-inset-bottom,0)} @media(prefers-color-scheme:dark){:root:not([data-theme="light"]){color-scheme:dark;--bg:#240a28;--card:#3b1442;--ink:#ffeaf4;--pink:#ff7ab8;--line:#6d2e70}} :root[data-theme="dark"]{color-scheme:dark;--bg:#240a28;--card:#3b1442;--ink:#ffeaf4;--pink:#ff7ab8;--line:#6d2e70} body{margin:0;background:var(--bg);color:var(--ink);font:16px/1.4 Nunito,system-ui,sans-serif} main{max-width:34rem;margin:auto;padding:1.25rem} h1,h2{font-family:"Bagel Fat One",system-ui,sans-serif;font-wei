@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quem é mais? Edição de Natal das clos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe3ef;--card:#fff;--ink:#3b1140;--pink:#c4146c;--line:#f0b7d2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#240a28;--card:#3b1442;--ink:#ffeaf4;--pink:#ff7ab8;--line:#6d2e70}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#240a28;--card:#3b1442;--ink:#ffeaf4;--pink:#ff7ab8;--line:#6d2e70}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.25rem}
+h1,h2{font-family:"Bagel Fat One",system-ui,sans-serif;font-weight:400;color:var(--pink);line-height:1.1}
+h1{font-size:2.6rem;margin:.5rem 0}
+h2{font-size:1.6rem;margin:2rem 0 .5rem}
+label{display:block;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.7rem .8rem;margin:.6rem 0;font-weight:700}
+select,input,textarea{box-sizing:border-box;width:100%;margin-top:.4rem;padding:.6rem;font:inherit;font-weight:400;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+textarea{min-height:9rem}
+button{width:100%;padding:.9rem;margin:.6rem 0;border:0;border-radius:99px;background:var(--pink);color:var(--card);font:700 1.05rem Nunito,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+pre{white-space:pre-wrap;font:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Quem é mais? Edição de Natal das clos</h1>
+<p>Vote em uma amiga para cada categoria. No final, copie as respostas e mande no grupo.</p>
+<label>Seu nome<input id="eu" autocomplete="off"></label>
+<div id="f"></div>
+<p id="falta" aria-live="polite"></p>
+<button id="copiar">Copiar minhas respostas</button>
+<textarea id="saida" hidden readonly aria-label="Suas respostas"></textarea>
+<h2>Placar</h2>
+<p>Quem organiza cola aqui todas as respostas recebidas, uma embaixo da outra.</p>
+<textarea id="todas" aria-label="Respostas de todas"></textarea>
+<button id="somar">Ver o resultado</button>
+<pre id="res" aria-live="polite"></pre>
+</main>
+<script>
+const nomes=["Ana Paula","Mariana","Maria Vitória","Paloma","Lídia","Carol C","Carol J","Cunha","Letícia","Maju"];
+const temas={
+"Personalidade":["Ainda vai perder o réu primário","Eita mulher chorona","A mãe do rolê","A golden retriver do grupo","Rainha do xixi","Dona do after","Advogada do Diabo","A mais esfomeada","Viúva de ex ficante","Vive falando pelos cotovelos"],
+"Relacionamento":["Cadelinha de macho","Inimiga de homens","A desapegada (só que não)","O meu cupido é gari","Sempre volta para o ex","bebe e liga para o ex","Alergia a compromisso","Bloqueia, desbloqueia, bloqueia de novo","Clo casamenteira","Mais santa que a Creusa"],
+"Caos":["Inimiga da paz","Sempre acorda com histórias que não pode contar","Rainha do sumiço nas festas","Vive dando PT","Beija primeiro e pergunta o nome depois"]};
+const $=id=>document.getElementById(id);
+const qs=[];
+for(const [t,l] of Object.entries(temas)){
+  const h=document.createElement("h2");h.textContent=t;$("f").append(h);
+  for(const q of l){
+    const lb=document.createElement("label");lb.textContent=q;
+    const s=document.createElement("select");
+    s.add(new Option("Escolha uma amiga",""));
+    nomes.forEach(n=>s.add(new Option(n,n)));
+    lb.append(s);$("f").append(lb);qs.push([q,s]);
+  }
+}
+$("copiar").onclick=async()=>{
+  const feitas=qs.filter(([,s])=>s.value);
+  const falta=qs.length-feitas.length;
+  if(!feitas.length){$("falta").textContent="Vote em pelo menos uma categoria antes de copiar.";return}
+  const txt="Votos de "+($("eu").value.trim()||"anônima")+"\n"+feitas.map(([q,s])=>q+": "+s.value).join("\n");
+  const o=$("saida");o.value=txt;o.hidden=false;
+  let msg="Copiado! Agora cole no grupo.";
+  try{await navigator.clipboard.writeText(txt)}catch(e){o.select();msg="Segure o texto abaixo para copiar."}
+  $("falta").textContent=msg+(falta?" Categorias sem voto: "+falta+".":"");
+};
+$("somar").onclick=()=>{
+  const linhas=$("todas").value.split("\n");
+  const out=qs.map(([q])=>{
+    const c={};
+    for(const l of linhas){
+      const i=l.indexOf(q+": ");
+      if(i<0)continue;
+      const n=l.slice(i+q.length+2).trim();
+      if(nomes.includes(n))c[n]=(c[n]||0)+1;
+    }
+    const max=Math.max(0,...Object.values(c));
+    return max?q+"\n👑 "+Object.keys(c).filter(n=>c[n]===max).join(" e ")+" ("+max+(max>1?" votos)":" voto)"):null;
+  }).filter(Boolean);
+  $("res").textContent=out.length?out.join("\n\n"):"Nenhum voto encontrado. Cole as respostas como foram copiadas.";
+};
+</script>
+</body>
+</html>
